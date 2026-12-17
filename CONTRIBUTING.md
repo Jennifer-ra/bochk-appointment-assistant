@@ -33,6 +33,12 @@ $env:ASSISTANT_BROWSER_TEST = "1"
 | SMTP | `src/config.py`、`src/send_email.py` |
 | 本机面板 | `assistant.py`、`static/`、`templates/` |
 
+## 维护文档
+
+- 中英文首页共用安装命令、配置含义和实验性功能边界。用户可见的变化同时记录在 [CHANGELOG](CHANGELOG.md)。
+- `tests/test_documentation.py` 检查本地文档链接、示例配置和分行目录的完整性。新增环境变量时请同步模板和 README。
+- 用户反馈真实页面差异时，只提取必要的字段名和状态，手写合成数据。通过失败用例重现，再提交修复及正常路径测试。
+
 ## 提交前
 
 - 一次 PR 解决一个问题。说明复现步骤、测试命令和用户可见变化。
