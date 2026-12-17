@@ -1,6 +1,5 @@
 """Local desktop entry point for the BOCHK monitor fork (single user)."""
 
-import os
 import secrets
 import threading
 import webbrowser
@@ -9,7 +8,7 @@ from flask import Flask, abort, jsonify, render_template, request
 from waitress import create_server
 
 from src.assistant_service import Assistant, mail_ready
-from src.config import get_data_dir
+from src.config import get_data_dir, setting
 from src.instance import instance_lock
 from src.ledger import Conflict, Ledger
 from src.preferences import BRANCHES, DISTRICTS, LANDING, now
@@ -67,7 +66,10 @@ def create_app(service, port, token):
 
     @app.post("/api/v1/<action>")
     def command(action):
-        body = request.get_json(silent=True)
+        try:
+            body = request.get_json(silent=True)
+        except RecursionError:
+            return jsonify(error="请求嵌套过深。"), 400
         if not isinstance(body, dict):
             return jsonify(error="请提供有效的 JSON 对象。"), 400
         try:
@@ -84,7 +86,7 @@ def create_app(service, port, token):
 def main():
     directory = get_data_dir()
     try:
-        port = int(os.environ.get("ASSISTANT_PORT", "5178"))
+        port = int(setting("ASSISTANT_PORT", "5178"))
         if not 1024 <= port <= 65535:
             raise ValueError
     except ValueError:

@@ -35,9 +35,9 @@ HTML = """
 <table><tr><td data-year="YEAR" data-month="MONTH">
 <a href="#" onclick="document.querySelector('[name=\\'bean.appDate\\']').value='DMY';return false;">DAY</a>
 </td></tr></table></div>
-<select name="bean.appTime"><option value="">请选择</option><option value="P02">09:30</option></select>
-<select name="bean.district"><option value="">请选择</option><option value="_sha_tin_district">沙田区</option></select>
-<select name="bean.branchCode"><option value="">请选择</option><option value="565">沙田第一城分行</option></select>
+<select required name="bean.appTime"><option value="">请选择</option><option value="P02">09:30</option></select>
+<select required name="bean.district"><option value="">请选择</option><option value="_sha_tin_district">沙田区</option></select>
+<select required name="bean.branchCode"><option value="">请选择</option><option value="565">沙田第一城分行</option></select>
 <input name="captcha" maxlength="4" value="DEMO">
 <button id="eAAOForm_submit_button" type="submit">递交</button></form>"""
 HTML = (
@@ -59,7 +59,17 @@ def edge():
 
 
 @pytest.mark.parametrize(
-    "case", ["success", "changed", "captcha", "unknown", "account", "id", "missing"]
+    "case",
+    [
+        "success",
+        "changed",
+        "captcha",
+        "unknown",
+        "account",
+        "id",
+        "missing",
+        "validation",
+    ],
 )
 def test_official_controls_offline(edge, case):
     ctx = edge.new_context(offline=True, service_workers="block")
@@ -88,9 +98,14 @@ def test_official_controls_offline(edge, case):
     slot = Slot(DAY.isoformat(), "09:30", SHA, "565", "沙田第一城分行", "P02")
     bank.select(slot)
     assert clicked == []
-    if case in ("changed", "captcha", "account", "id", "missing"):
+    if case in ("changed", "captcha", "account", "id", "missing", "validation"):
         if case == "changed":
             bank.page.locator("select").last.select_option(value="")
+        elif case == "validation":
+            bank.page.locator("form").evaluate(
+                """form => { const field = document.createElement("input");
+                field.required = true; form.append(field); }"""
+            )
         elif case == "missing":
             bank.page.locator('input[name="captcha"]').evaluate("e => e.remove()")
         elif case in ("account", "id"):
@@ -151,6 +166,15 @@ def test_local_web(edge, tmp_path):
         page.locator("#connect").click()
         expect(page.locator("#connection")).to_have_text("独立窗口已打开")
         expect(page.locator("#controls")).to_be_enabled()
+        expect(page.locator("#stale")).to_be_visible()
+        expect(page.locator("#matches button")).to_be_disabled()
+        page.locator("#check").click()
+        expect(page.locator("#stale")).to_be_hidden()
+        expect(page.locator("#matches button")).to_be_enabled()
+        page.locator("#after").fill("09:30")
+        expect(page.locator("#matches button")).to_be_disabled()
+        page.locator("#after").fill("10:30")
+        expect(page.locator("#matches button")).to_be_enabled()
         page.locator("#auto").check()
         page.locator("#startWatch").click()
         expect(page.locator("dialog")).to_be_visible()

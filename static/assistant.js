@@ -175,6 +175,25 @@ function describe(rule) {
   ].join("\n");
 }
 const label = (s) => [s.day, s.time, s.area, s.name].join(" · ");
+// Keep previous search results visible, but never offer an old slot under new filters.
+function syncSelection(s) {
+  if (!s) return;
+  const current = ruleData();
+  const different = s.rule && (
+    ["mode", "start", "end", "after", "before"].some((k) => current[k] !== s.rule[k]) ||
+    ["days", "districts", "branches"].some((k) =>
+      current[k].length !== s.rule[k].length || current[k].some((v) => !s.rule[k].includes(v))
+    )
+  );
+  $("stale").hidden = !different || !s.slots.length;
+  const blocked = s.busy || s.running || !!s.booking || !s.connected || !!different;
+  for (const button of $("matches").querySelectorAll("button"))
+    button.disabled = blocked || s.phase === "error";
+  $("resume").disabled = blocked;
+}
+$("controls").addEventListener("input", () => syncSelection(state));
+$("controls").addEventListener("click", () => syncSelection(state));
+
 function display(s) {
   const blocked = s.busy || s.running || !!s.booking;
   $("controls").disabled = $("check").disabled = $("startWatch").disabled = blocked;
@@ -209,12 +228,12 @@ function display(s) {
   if (
     signal !== null &&
     s.signal > signal &&
-    s.slots.length &&
+    s.notification &&
     window.Notification &&
     Notification.permission === "granted"
   ) {
     try {
-      new Notification("中银香港 · 发现匹配名额", { body: label(s.slots[0]) });
+      new Notification("中银香港 · 发现匹配名额", { body: label(s.notification) });
     } catch {
       fail("浏览器通知不可用。请在本页查看匹配结果。");
     }
@@ -246,7 +265,6 @@ function display(s) {
       const li = textNode("div", "");
       li.className = "hit";
       const pick = textNode("button", s.running ? "先暂停再选" : "带入官网");
-      pick.disabled = blocked || !s.connected || s.phase === "error";
       pick.onclick = () => command("prepare", { ticket: s.ticket, index });
       li.append(textNode("span", label(slot)), pick);
       return li;
@@ -254,7 +272,8 @@ function display(s) {
   );
   $("pending").hidden = !s.pending || !!s.booking;
   if (s.pending) $("selected").textContent = label(s.pending);
-  $("resume").disabled = $("receipt").disabled = blocked;
+  $("receipt").disabled = blocked;
+  syncSelection(s);
   $("booking").hidden = !s.booking;
   if (s.booking) {
     const b = s.booking;
@@ -267,9 +286,11 @@ function display(s) {
     $("reread").hidden = b.status === "confirmed" || !s.connected || !s.pending;
     $("storage").textContent =
       b.status === "confirmed"
-        ? b.saved
-          ? "编号已由当前 Windows 用户加密保存。"
-          : "编号仅在本次进程可用，请立即另存。"
+        ? !b.reference
+          ? "本机无法读取编号。请核对银行确认页或通知。"
+          : b.saved
+            ? "编号已由当前 Windows 用户加密保存。"
+            : "编号仅在本次进程可用，请立即另存。"
         : "请勿重复提交。若官网尚需验证码或确认，请在官网完成，再读取回执。";
     if (b.status === "unknown" && (!s.connected || !s.pending))
       $("storage").textContent = "原官网窗口已断开。请核对银行邮件或官网，确认结果前请勿再次递交。";

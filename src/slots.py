@@ -14,6 +14,17 @@ class Unavailable(Exception):
     """No dependable result. Never use this to represent a full calendar."""
 
 
+class CheckStopped(Unavailable):
+    """Human review is required before another check."""
+
+
+def check_status(status):
+    if status in (403, 429):
+        raise CheckStopped(f"官网限制访问（HTTP {status}），已停止。请稍后在官网核对。")
+    if status != 200:
+        raise Unavailable(f"官方查询暂不可用（HTTP {status}）。")
+
+
 def calendar(data):
     rows = data.get("dateQuota")
     if not isinstance(rows, dict) or not rows or len(rows) > 100:
@@ -116,6 +127,15 @@ def queries(session, rule, current, cancelled):
                         or len(name) > 90
                     ):
                         raise Unavailable("无法确认分行名称及代码。")
+                    # The user authorised the named branch, not an arbitrary
+                    # future branch that reuses the same code.
+                    if code in rule.branches and (
+                        area != BRANCHES[code]["district"]
+                        or name != BRANCHES[code]["name"]
+                    ):
+                        raise CheckStopped(
+                            "所选分行的名称或行政区已变更，已停止。请在官网核对。"
+                        )
                     slot = Slot(day.isoformat(), label, area, code, name, period)
                     if rule.matches(slot, current):
                         yield slot
@@ -151,8 +171,7 @@ class PublicSession:
                     landing = self.client.get(
                         LANDING, timeout=(5, 10), allow_redirects=False
                     )
-                    if landing.status_code != 200:
-                        raise Unavailable("无法打开官方预约页。")
+                    check_status(landing.status_code)
                     self.ready = True
                 response = self.client.post(
                     url,
@@ -163,9 +182,7 @@ class PublicSession:
                 )
             if response.status_code != 200:
                 self.ready = False
-                raise Unavailable(
-                    f"官方查询暂不可用（HTTP {response.status_code}），已退避。"
-                )
+                check_status(response.status_code)
             data = response.json()
             if not isinstance(data, dict):
                 raise Unavailable("官网响应异常，已暂停本次查询。")

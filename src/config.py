@@ -4,40 +4,37 @@ import json
 import os
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(ROOT / ".env", interpolate=False)
+LOCAL = dotenv_values(ROOT / ".env", encoding="utf-8-sig", interpolate=False)
+MAIL_KEYS = ("MAIL_HOST", "MAIL_PORT", "MAIL_USER", "MAIL_PASS", "SENDER", "RECEIVERS")
+
+
+def setting(name, default=""):
+    """Resolve non-secret desktop settings without exporting the .env to subprocesses."""
+    return os.environ.get(name, LOCAL.get(name) or default)
 
 
 def get_data_dir():
     """Use an explicit data path when configured, otherwise keep data in the project."""
-    explicit = os.getenv("DATA_DIR", "").strip()
+    explicit = setting("DATA_DIR").strip()
     return Path(explicit).expanduser().resolve() if explicit else ROOT / "data"
 
 
 def load_config():
-    """Use a single mail source. Never mix an old SMTP host with a new password."""
+    """Select one complete mail source. Never mix hosts, credentials or recipients."""
     path = get_data_dir() / "config.json"
     try:
         saved = json.loads(path.read_text(encoding="utf-8-sig"))
-        if not isinstance(saved, dict):
-            return {"email": {}}
-        mail = saved.get("email")
     except FileNotFoundError:
-        mail = None
-    except (OSError, ValueError):
+        saved = {}
+    except (OSError, ValueError, RecursionError):
         return {"email": {}}
-    if mail is None:
-        mail = {
-            k: os.getenv(k.upper(), "")
-            for k in (
-                "mail_host",
-                "mail_port",
-                "mail_user",
-                "mail_pass",
-                "sender",
-                "receivers",
-            )
-        }
-    return {"email": mail if isinstance(mail, dict) else {}}
+    if not isinstance(saved, dict):
+        return {"email": {}}
+    if "email" in saved:
+        mail = saved["email"]
+        return {"email": mail if isinstance(mail, dict) else {}}
+    source = os.environ if any(k in os.environ for k in MAIL_KEYS) else LOCAL
+    return {"email": {k.lower(): source.get(k, "") for k in MAIL_KEYS}}

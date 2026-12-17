@@ -1,6 +1,7 @@
 """Single browser owner, single active rule, one-shot auto submit."""
 
 import threading
+from dataclasses import asdict
 from datetime import date
 from queue import Empty, Queue
 from time import monotonic
@@ -11,7 +12,7 @@ from .ledger import Conflict
 from .official import ActionNeeded, OfficialBrowser
 from .preferences import LANDING, Rule, now
 from .send_email import send_email, smtp_settings
-from .slots import PublicSession, Unavailable, queries
+from .slots import CheckStopped, PublicSession, Unavailable, queries
 
 UNKNOWN = "结果待核对，请查看官网页面或确认邮件。不会再次递交。"
 SUCCESS = "已从银行成功页读取预约编号。请另存官方回执，并核对分行和时间。"
@@ -36,6 +37,7 @@ class Assistant:
         self.slots, self.calendar, self.known = [], {}, set()
         self.failures = 0
         self.ticket = self.signal = 0
+        self.notification = None
         self.attempt = None
         current = ledger.current()
         self.phase = current["status"] if current else "idle"
@@ -54,6 +56,8 @@ class Assistant:
                 auto=self.auto,
                 connected=self.connected,
                 signal=self.signal,
+                notification=self.notification,
+                rule=asdict(self.rule) if self.rule else None,
                 ticket=self.ticket,
                 last=self.last,
                 next_in=max(0, int(self.due - monotonic())) if self.due else None,
@@ -222,6 +226,7 @@ class Assistant:
     def _cycle(self):
         with self.lock:
             self.calendar, self.slots = {}, []
+            self.notification = None
             self.ticket += 1
         if self.auto:
             self.browser.require_ready()
@@ -243,7 +248,7 @@ class Assistant:
         except Unavailable as exc:
             if not found:
                 raise
-            partial = str(exc)
+            partial = exc
         with self.lock:
             if self.stop_event.is_set():
                 return
@@ -251,6 +256,8 @@ class Assistant:
             self.last = now().strftime("%m-%d %H:%M:%S")
             self.slots = sorted(found.values())
             new = [s for s in self.slots if s.key() not in self.known]
+            if isinstance(partial, CheckStopped):
+                self._halt()
             if partial:
                 self.known.update(found)
                 self.failures += 1
@@ -258,6 +265,7 @@ class Assistant:
                 self.known, self.failures = set(found), 0
             if new:
                 self.signal += 1
+                self.notification = new[0].public()
                 for item in new[:8]:
                     self.ledger.event("新名额 · " + item.label())
             auto = self.auto
@@ -324,6 +332,10 @@ class Assistant:
         try:
             if not self.stop_event.is_set():
                 self._perform(action, payload)
+        except CheckStopped as exc:
+            with self.lock:
+                self._halt()
+                self._say("error", str(exc))
         except Unavailable as exc:
             self.failures += 1
             self._say("error", str(exc))

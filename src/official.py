@@ -6,6 +6,7 @@ from datetime import date
 from urllib.parse import urlsplit
 
 from playwright.sync_api import Error, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from .preferences import DISTRICTS, LANDING
 from .receipt import receipt_number
@@ -59,8 +60,9 @@ READY = r"""form => {
         if (cell && !cell.contains(control instanceof Element ? control : null)
             && !labels.includes(cell.innerText.trim())) return false;
     }
-    return !Array.from(form.querySelectorAll('input[required],select[required]'))
-       .some(el => !el.validity.valid);
+    // Slot selectors are still empty before select(). Full validity, including
+    // the challenge and required slot fields, is checked in VERIFY before click.
+    return true;
 }"""
 
 # Re-check the complete tuple and current page inside the click event loop.
@@ -157,13 +159,19 @@ class OfficialBrowser:
             raise ActionNeeded(SESSION)
 
     def read(self, url, fields):
-        response = self.page.context.request.post(
-            url,
-            form=fields,
-            timeout=12000,
-            max_redirects=0,
-            headers={"Referer": self.page.url, "X-Requested-With": "XMLHttpRequest"},
-        )
+        try:
+            response = self.page.context.request.post(
+                url,
+                form=fields,
+                timeout=12000,
+                max_redirects=0,
+                headers={
+                    "Referer": self.page.url,
+                    "X-Requested-With": "XMLHttpRequest",
+                },
+            )
+        except PlaywrightTimeout:
+            raise Unavailable("查询超时，请检查网络与官网会话。") from None
         try:
             return Reply(
                 response.status, response.json() if response.status == 200 else {}
