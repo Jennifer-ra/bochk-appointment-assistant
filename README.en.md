@@ -1,0 +1,33 @@
+# BOCHK Appointment Assistant · 到港预约
+
+[简体中文](README.md) · [User guide (Chinese)](docs/GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+A local Windows dashboard for checking Bank of China (Hong Kong) branch appointments before travelling. Filter by date, weekday, time window, district and branch. The interface is in Simplified Chinese. Times are in Hong Kong time (UTC+8).
+
+![Local dashboard displaying a simulated appointment match](docs/images/desktop.png)
+
+*The screenshot uses offline test data.*
+
+> [!IMPORTANT]
+> This independent project is not affiliated with BOCHK. Availability can change. The optional submission and receipt flow has only been tested end to end with synthetic forms. Confirm your details and reference number on the [official website](https://transaction.bochk.com/whk/form/openAccount/input.action?lang=zh_CN) before making travel arrangements.
+
+## Start on Windows
+
+1. Install [Python 3.11+](https://www.python.org/downloads/windows/) and use Edge or Chrome.
+2. [Download and extract the source](https://github.com/Jennifer-ra/bochk-appointment-assistant/archive/refs/heads/main.zip). Run `setup.cmd` once to install dependencies in a local virtual environment.
+3. Run `start.cmd`. Select your dates and choose **检查一次** for a read-only check. **开始监控** starts monitoring. The default interval is two minutes.
+4. **停止监控** pauses the watch. Closing the dashboard tab leaves the background process running. Press `Ctrl+C` in its console to quit.
+
+## From a match to an appointment
+
+- **按日期** searches all districts including Islands. **按行政区** narrows the search to selected districts and optionally specific branches.
+- **有匹配** means that the requested branch and time were available when checked. No appointment has been held.
+- **连接官网** opens the bank in a separate window. Complete your personal details, terms and verification there. Use **带入官网** to select a slot, check the details and submit yourself.
+- **自动提交一次** is experimental and off by default. It requires explicit consent for one real submission, a mainland Chinese resident identity card, a general account and an active session. Complete any additional checks yourself.
+- **待核对** means the outcome is uncertain. Check the bank's page and messages before taking any further action. The assistant will not retry the submission automatically.
+
+Keep the dashboard on loopback. Never share the local launch URL, configuration, database, bank documents or personal details. Please respect the bank's service rules and stop when rate limited.
+
+## Credits
+
+Maintained by [@Jennifer-ra](https://github.com/Jennifer-ra). Adapted from [wsbjj/bochk_monitor_web](https://github.com/wsbjj/bochk_monitor_web/tree/17898bafb72715fd692fb281d02bb324f2fed77b), including its branch and district directories. Released under the [MIT License](LICENSE).

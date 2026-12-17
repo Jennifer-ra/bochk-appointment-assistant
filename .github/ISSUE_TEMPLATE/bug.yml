@@ -1,0 +1,30 @@
+name: 报告问题
+description: 描述可复现的故障，请先删除敏感信息
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请勿上传银行页面、预约编号、访问链接、个人资料、HAR、.env 或数据库。
+        涉及安全风险请先阅读 [安全说明](https://github.com/Jennifer-ra/bochk-appointment-assistant/blob/main/SECURITY.md)。
+  - type: input
+    id: versions
+    attributes:
+      label: 项目版本、Windows、Python 和浏览器版本
+      placeholder: main 的提交号 / Windows 11 / Python 3.14 / Edge
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 最小复现步骤
+      description: 用虚构日期和分行说明操作顺序，包括查询模式和时段。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 预期结果和实际结果
+      description: 写出面板状态及脱敏后的提示。请勿为了重现问题再次递交。
+    validations:
+      required: true

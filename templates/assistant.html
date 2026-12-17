@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>到港预约 · 中银香港开户助手</title>
+    <link rel="stylesheet" href="/static/assistant.css" />
+    <script defer src="/static/assistant.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="6" width="24" height="22" rx="5" />
+            <path d="M10 3v7m12-7v7M4 13h24M11 20l4 4 7-8" /></svg
+          >到港预约<span>个人版</span>
+        </div>
+        <a href="{{ official }}" target="_blank" rel="noopener noreferrer">银行预约官网 ↗</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1>中银香港开户助手</h1>
+          <p>在可接受的日期和时段内查找分行余号</p>
+        </div>
+        <span class="zone">香港时间 &nbsp; UTC+8</span>
+      </div>
+      <div id="error" role="alert" hidden></div>
+      <div class="layout">
+        <div class="card editor">
+          <div class="heading">
+            <h2>预约偏好</h2>
+            <span id="saved"></span>
+          </div>
+          <fieldset id="controls" disabled>
+            <div class="tabs" id="modes">
+              <button data-mode="date" aria-pressed="true">按日期</button
+              ><button data-mode="district" aria-pressed="false">按行政区</button>
+            </div>
+            <p id="modeNote"></p>
+            <div id="areas" hidden>
+              <label>行政区 · 可多选</label>
+              <div id="districts" class="chips"></div>
+              <label for="branchSearch">限定分行 <small>不选时包含所选区的全部分行</small></label>
+              <input type="search" id="branchSearch" placeholder="搜索分行名称" />
+              <div id="branches" class="chips"></div>
+              <p id="picked"></p>
+            </div>
+            <label for="start">日期范围</label>
+            <div class="pair">
+              <input type="date" id="start" aria-label="开始日期" /><span>至</span
+              ><input type="date" id="end" aria-label="结束日期" />
+            </div>
+            <div class="days" id="days"></div>
+            <label for="after">到店时间 <small>包含起止时刻，相同则只选一个时点</small></label>
+            <div class="pair">
+              <input type="time" id="after" value="09:00" aria-label="开始时间" /><span>至</span
+              ><input type="time" id="before" value="12:00" aria-label="结束时间" />
+            </div>
+            <div class="options">
+              <label for="interval">检查间隔</label
+              ><select id="interval">
+                <option value="60">1 分钟</option>
+                <option value="120" selected>2 分钟</option>
+                <option value="300">5 分钟</option>
+                <option value="600">10 分钟</option>
+              </select>
+            </div>
+            <label class="check"
+              ><input type="checkbox" id="email" />同时发送邮件提醒 <small id="mailTip"></small
+            ></label>
+            <div class="auto">
+              <label class="switch"
+                ><span>自动提交一次 · 实验性</span><input role="switch" type="checkbox" id="auto"
+              /></label>
+              <p id="autoNote">默认只提醒。名额不会被锁定，需要在官网递交。</p>
+            </div>
+          </fieldset>
+          <div class="buttons">
+            <button id="check" disabled>检查一次</button
+            ><button class="primary" id="startWatch" disabled>开始监控</button
+            ><button class="danger" id="stop" hidden>停止监控</button>
+          </div>
+        </div>
+        <div class="stack">
+          <section class="card">
+            <div class="heading">
+              <h2>监控状态</h2>
+              <strong id="phase" class="badge">连接中</strong>
+            </div>
+            <div id="message" role="status"></div>
+            <div class="stats">
+              <div>上次成功检查<b id="last">—</b></div>
+              <div>下次检查<b id="next">—</b></div>
+              <div>匹配时段<b id="count">—</b></div>
+            </div>
+            <div id="calendar"></div>
+            <div id="matches"></div>
+          </section>
+          <section class="card">
+            <div class="heading">
+              <h2>官网窗口与回执</h2>
+              <span id="connection"></span>
+            </div>
+            <p>
+              点击连接，在新窗口选择中国居民身份证及一般账户。本人阅读条款、填写资料及验证码，停在选择时段的页面。请勿与助手同时递交。
+            </p>
+            <div class="buttons">
+              <button id="connect" disabled>连接官网</button
+              ><button id="disconnect" hidden>关闭官网窗口</button>
+            </div>
+            <div id="pending" hidden>
+              <b id="selected"></b>
+              <p>请核对实际选中的分行、日期及时间。遇到验证或确认页，请在官网完成。</p>
+              <div class="buttons">
+                <button id="resume">授权递交此名额</button
+                ><button id="receipt">读取官网回执</button>
+              </div>
+            </div>
+            <div id="booking" hidden>
+              <div id="result"></div>
+              <strong id="reference"></strong>
+              <p id="storage"></p>
+              <div class="buttons">
+                <button id="reread">重新读取回执</button
+                ><button id="clear">已核对，解除本机锁定</button>
+              </div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="heading">
+              <h2>检查记录</h2>
+              <span>最近 24 条</span>
+            </div>
+            <div id="history"><p>检查和放号记录会显示在这里。</p></div>
+          </section>
+        </div>
+      </div>
+      <footer>本机运行 · 非银行官方产品 · 预约以银行确认页及编号为准</footer>
+    </main>
+    <dialog id="confirm">
+      <h2 id="question"></h2>
+      <p id="detail"></p>
+      <div class="buttons">
+        <button id="cancel">返回</button><button id="yes" class="primary">确认</button>
+      </div>
+    </dialog>
+  </body>
+</html>

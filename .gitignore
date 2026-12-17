@@ -1,0 +1,32 @@
+# Local state and credentials
+data/
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db*
+*.log
+*.pem
+*.key
+*.har
+*.trace
+*.zip
+config.json
+
+# Tooling
+.venv*/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+node_modules/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.bak
+*~
